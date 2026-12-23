@@ -8,6 +8,47 @@ AVTokyo 2022 の電子バッジ(ESP32)を**自作ファームで再利用**す�
 
 ---
 
+## クイックスタート(クローンしてビルド)
+
+**必要なもの**: [arduino-cli](https://arduino.github.io/arduino-cli/)(または Arduino IDE 2.x)。macOS / Linux / Windows いずれも可。
+
+```sh
+# 1. クローン
+git clone https://github.com/pokibon3/avtokyo2022-badge.git
+cd avtokyo2022-badge
+
+# 2. ツールチェーン(初回のみ)。検証済み: esp32 コア 3.3.7 / LovyanGFX 1.3.1
+arduino-cli core update-index
+arduino-cli core install esp32:esp32
+arduino-cli lib install LovyanGFX
+
+# 3. 接続中のバッジ(CH340)のポートを確認
+arduino-cli board list
+#   macOS  : /dev/cu.usbserial-XXXX
+#   Linux  : /dev/ttyUSB0
+#   Windows: COM3 など
+
+# 4. コンパイル(パックマン)
+arduino-cli compile --fqbn esp32:esp32:esp32 badge_pacman
+
+# 5. 書き込み(<PORT> を実際の値に。CH340 は 115200 が安定)
+arduino-cli upload -p <PORT> \
+  --fqbn esp32:esp32:esp32:UploadSpeed=115200 badge_pacman
+```
+
+- **I/O テストを焼くとき**は `badge_pacman` を `badge_iotest` に置き換え。
+- **自動リセットに失敗する**(`No serial data received` / `chip stopped responding`)場合は、**BOOT(IO0)を押しながら RST を一瞬押して**ダウンロードモードに入れてから書き込み。
+- **macOS で `~/Library/Caches` に書けずビルドが失敗する**場合は、ビルドキャッシュをプロジェクト内へ:
+  ```sh
+  export ARDUINO_BUILD_CACHE_PATH="$PWD/.ardcache"
+  arduino-cli compile --fqbn esp32:esp32:esp32 --build-path "$PWD/.ardbuild" badge_pacman
+  ```
+- Arduino IDE 2.x 同梱の arduino-cli を直接使う例は [§5](#5-ビルド--書き込みarduino-cli) を参照。
+
+書き込み後、シリアルモニタ(115200 bps)に `sprite OK` / `PAC-MAN classic ready, dots=244` が出れば成功。操作はジョイスティックで移動、A/B または押し込みでスタート。
+
+---
+
 ## 1. ハードウェア概要
 
 | 項目 | 内容 |
@@ -171,12 +212,17 @@ ESPTOOL="$HOME/Library/Arduino15/packages/esp32/tools/esptool_py/5.1.0/esptool"
 |---|---|
 | `badge_iotest/badge_iotest.ino` | 全I/Oテスト(LovyanGFX ダッシュボード + シリアルレポート) |
 | `badge_pacman/badge_pacman.ino` | パックマン(LovyanGFX 全画面スプライト、ジョイ操作、4ゴーストAI) |
-| `reference/AVTokyo_2022_Badge/` | 公式リポジトリ(回路図・元ソース) |
-| `reference/avt.net` | 回路図から出力した KiCad ネットリスト |
-| `firmware_dump/*_8MB.bin` | 元ファームのフルダンプ(復元用) |
-| `firmware_dump/disasm/` | 元ファームの逆アセンブル・文字列相互参照 |
-| `firmware_dump/io/` | 実機GPIO/IO_MUXレジスタダンプ |
-| `.ardbuild/`, `.ardcache/` | arduino-cli のビルド出力/キャッシュ(生成物) |
+| `badge_pacman/maze.txt` | クラシック 28×31 迷路(ASCII、ソースが参照) |
+| `testfw/platformio.ini` | PlatformIO 用の環境定義 |
+
+> **リポジトリ非公開(`.gitignore` 済み・ローカルのみ)** — 下記はクローンには含まれません。
+>
+> | パス | 内容 | 除外理由 |
+> |---|---|---|
+> | `firmware_dump/` | 元ファームのフルダンプ・逆アセンブル・IOレジスタ | **NVSにWi-Fi平文パスワードを含むため公開禁止** |
+> | `reference/AVTokyo_2022_Badge/` | [公式リポジトリ](https://github.com/epremeaux/AVTokyo_2022_Badge)のクローン | 他者の著作物・容量(各自クローン) |
+> | `reference/avt.net` | 回路図から出力した KiCad ネットリスト | 上と同様 |
+> | `.ardbuild/`, `.ardcache/` | arduino-cli のビルド出力/キャッシュ | 生成物 |
 
 ---
 
