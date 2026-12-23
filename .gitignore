@@ -1,0 +1,22 @@
+# --- SECRETS: never publish (contains plaintext Wi-Fi credentials) ---
+firmware_dump/
+*.bin
+
+# --- third-party clone & large netlist (not ours to redistribute) ---
+reference/
+
+# --- build artifacts / cache ---
+.ardbuild/
+.ardcache/
+build/
+*.elf
+*.map
+
+# --- editor / OS / local tooling ---
+.DS_Store
+.claude/
+.vscode/
+.pio/
+
+# --- reference arcade screenshot (Namco), kept local only ---
+pacman.jpg
